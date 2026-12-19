@@ -170,7 +170,7 @@
             <Setter Property="Height" Value="30" />
             <Setter Property="Padding" Value="11,0" />
             <Setter Property="FontSize" Value="12.5" />
-            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="FontWeight" Value="Medium" />
             <Setter Property="Background" Value="Transparent" />
             <Setter Property="Foreground" Value="{DynamicResource Snappy.Foreground}" />
             <Setter Property="Template">
@@ -215,17 +215,9 @@
             </Setter>
         </Style>
 
-        <!-- The main action, in the lime of the logo's pixel; its text stays dark in both themes. -->
+        <!-- The main action: the same flat zinc tile as the selected tool. -->
         <Style x:Key="EditorActionAccent" TargetType="Button" BasedOn="{StaticResource EditorAction}">
-            <Setter Property="Foreground" Value="#0B0B0D" />
-            <Setter Property="Background">
-                <Setter.Value>
-                    <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
-                        <GradientStop Offset="0" Color="#D4FA5C" />
-                        <GradientStop Offset="1" Color="#B9EC2C" />
-                    </LinearGradientBrush>
-                </Setter.Value>
-            </Setter>
+            <Setter Property="Background" Value="{DynamicResource Snappy.Muted}" />
         </Style>
 
         <Style x:Key="EditorDivider" TargetType="Border">
@@ -258,8 +250,8 @@
                         <ui:GlyphIcon Width="15" Height="15" Glyph="{StaticResource Icon.Redo}" />
                     </Button>
                     <Border Style="{StaticResource EditorDivider}" />
-                    <!-- One group, like the capture toolbar: quiet actions, and Copy in the logo's lime. -->
-                    <Border Padding="3" VerticalAlignment="Center" CornerRadius="11" BorderThickness="1" Background="{DynamicResource Snappy.Surface}" BorderBrush="{DynamicResource Snappy.SurfaceEdge}">
+                    <!-- Plain labelled actions; Copy, the usual next step, sits on the same flat tile as the selected tool. -->
+                    <Border VerticalAlignment="Center">
                         <StackPanel Orientation="Horizontal">
                             <Button Style="{StaticResource EditorAction}" ToolTip="Save a copy as a new file (Ctrl+Shift+S)" Click="OnSaveAsClick">
                                 <StackPanel Orientation="Horizontal">
@@ -273,7 +265,7 @@
                                     <TextBlock Margin="7,0,0,0" VerticalAlignment="Center" Text="Save" />
                                 </StackPanel>
                             </Button>
-                            <Button Margin="3,0,0,0" Style="{StaticResource EditorActionAccent}" ToolTip="Copy the edited image (Ctrl+C)" Click="OnCopyClick">
+                            <Button Margin="4,0,0,0" Style="{StaticResource EditorActionAccent}" ToolTip="Copy the edited image (Ctrl+C)" Click="OnCopyClick">
                                 <StackPanel Orientation="Horizontal">
                                     <ui:GlyphIcon Width="14" Height="14" Glyph="{StaticResource Icon.Copy}" />
                                     <TextBlock Margin="7,0,0,0" VerticalAlignment="Center" Text="Copy" />
