@@ -24,7 +24,19 @@ public static partial class FileNames
 
         foreach (char c in Path.GetInvalidFileNameChars()) name = name.Replace(c, '_');
         name = name.Trim().TrimEnd('.');
-        return name.Length == 0 ? "Snappy" : name;
+        if (name.Length == 0) return "Snappy";
+        return IsDeviceName(name) ? "_" + name : name;
+    }
+
+    /// <summary>
+    /// Whether Windows would open a device instead of a file for this name: CON, PRN, AUX, NUL,
+    /// COM1-9 and LPT1-9, with or without anything after a dot ("NUL.png" is still the null device).
+    /// </summary>
+    internal static bool IsDeviceName(string name)
+    {
+        string stem = name.Split('.')[0].TrimEnd().ToUpperInvariant();
+        return stem is "CON" or "PRN" or "AUX" or "NUL"
+            || (stem.Length == 4 && (stem.StartsWith("COM") || stem.StartsWith("LPT")) && stem[3] is >= '1' and <= '9');
     }
 
     /// <summary>"name.png", or "name (2).png", "name (3).png", ... when taken.</summary>

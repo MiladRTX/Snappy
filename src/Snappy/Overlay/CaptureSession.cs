@@ -1,4 +1,6 @@
 using System.Diagnostics;
+using System.Runtime.InteropServices;
+using System.Windows;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
@@ -43,6 +45,10 @@ internal sealed class CaptureSession
     readonly Stopwatch _sincePointerUpdate = Stopwatch.StartNew();
     readonly DispatcherTimer _pendingPointerUpdate;
 
+    // "Copied #RRGGBB" in the cursor card, for a moment after C copies the color.
+    readonly DispatcherTimer _noteExpiry = new() { Interval = TimeSpan.FromSeconds(1.2) };
+    string? _note;
+
     PhysicalPoint? _dragStart;
     PhysicalRect? _pressedTarget;
     PhysicalRect? _highlight;
@@ -55,17 +61,34 @@ internal sealed class CaptureSession
         Mode = mode;
         _pendingPointerUpdate = new DispatcherTimer(DispatcherPriority.Input) { Interval = _pointerInterval };
         _pendingPointerUpdate.Tick += (_, _) => UpdatePointer();
+        _noteExpiry.Tick += (_, _) =>
+        {
+            _noteExpiry.Stop();
+            _note = null;
+            PointerMoved(NativeCursor.Position);
+        };
     }
 
     public FrozenDesktop Desktop { get; }
     public CaptureMode Mode { get; private set; }
 
-    /// <summary>Freezes the screen and lets the user pick an area. Null when cancelled.</summary>
-    public static Task<BitmapSource?> RunAsync(CaptureMode mode)
+    /// <summary>The captured image, or null when cancelled.</summary>
+    public Task<BitmapSource?> Result => _result.Task;
+
+    /// <summary>Freezes the screen and lets the user pick an area.</summary>
+    public static CaptureSession Start(CaptureMode mode)
     {
         var session = new CaptureSession(FrozenDesktop.Capture(), mode);
-        session.Open();
-        return session._result.Task;
+        try
+        {
+            session.Open();
+        }
+        catch
+        {
+            session.Cancel(); // don't leave the overlays that did open covering the screen
+            throw;
+        }
+        return session;
     }
 
     void Open()
@@ -190,6 +213,40 @@ internal sealed class CaptureSession
 
     public void Cancel() => Finish(null);
 
+    /// <summary>
+    /// An overlay lost keyboard focus. Focus moving to another overlay is normal; when none of
+    /// them has it, the user went to another app (Alt+Tab, a window that popped up) and the
+    /// overlays would sit over the whole screen with Esc no longer reaching them, so the capture
+    /// is cancelled. Checked a moment later, once Windows has finished moving the focus.
+    /// </summary>
+    public void OverlayDeactivated() =>
+        Dispatcher.CurrentDispatcher.BeginInvoke(DispatcherPriority.Background, () =>
+        {
+            if (!_finished && !_overlays.Any(overlay => overlay.IsActive)) Cancel();
+        });
+
+    /// <summary>Region mode: copies the color under the cursor as #RRGGBB.</summary>
+    public void CopyColor()
+    {
+        var position = NativeCursor.Position;
+        if (_finished || Mode != CaptureMode.Region || Desktop.PixelAt(position) is not { } color) return;
+        string hex = ToHex(color);
+        try
+        {
+            Clipboard.SetText(hex);
+        }
+        catch (ExternalException)
+        {
+            return; // another app is holding the clipboard
+        }
+        _note = $"Copied {hex}";
+        _noteExpiry.Stop();
+        _noteExpiry.Start();
+        PointerMoved(position);
+    }
+
+    internal static string ToHex(Color color) => $"#{color.R:X2}{color.G:X2}{color.B:X2}";
+
     void Complete(PhysicalRect rect)
     {
         var visible = rect.Intersect(Desktop.Bounds);
@@ -229,6 +286,7 @@ internal sealed class CaptureSession
     void CloseOverlays()
     {
         _pendingPointerUpdate.Stop();
+        _noteExpiry.Stop();
         foreach (var overlay in _overlays) overlay.Close();
     }
 
@@ -285,7 +343,7 @@ internal sealed class CaptureSession
         {
             case CaptureMode.Region:
                 var color = Desktop.PixelAt(p);
-                var hex = color is { } c ? $"#{c.R:X2}{c.G:X2}{c.B:X2}" : "";
+                var hex = _note ?? (color is { } c ? ToHex(c) : "");
                 return _dragStart is not null && _highlight is { } selection
                     ? new PointerInfo(selection.SizeText, hex, ShowLoupe: true, color)
                     : new PointerInfo($"{p.X}, {p.Y}", hex, ShowLoupe: true, color);

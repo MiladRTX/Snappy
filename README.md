@@ -42,6 +42,8 @@ The screen freezes and dims; the toolbar at the top switches modes.
 | `W` | Window: click a window (captures its visible frame, without invisible borders; a window partly behind others is captured by itself, without what covers it) |
 | `F` | Screen: click a display |
 | `Enter` | In Screen mode: all displays; in Window mode: the hovered window |
+| Arrow keys | Move the cursor one pixel (`Shift`: ten) for pixel-exact edges |
+| `C` | In Region mode: copy the color under the cursor as `#RRGGBB` |
 | `Esc` / right-click | Cancel |
 
 Each capture is copied to the clipboard (PNG and bitmap) and saved as a lossless PNG in

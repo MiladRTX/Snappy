@@ -64,8 +64,26 @@ public static class CaptureOutput
         var folder = Environment.ExpandEnvironmentVariables(folderSetting);
         Directory.CreateDirectory(folder);
         var path = FileNames.UniquePath(folder, FileNames.Format(pattern, DateTime.Now), ".png", File.Exists);
-        await using var file = new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.None, 81920, useAsync: true);
-        await file.WriteAsync(png);
+        var file = new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.None, 81920, useAsync: true);
+        try
+        {
+            await file.WriteAsync(png);
+            await file.FlushAsync();
+        }
+        catch
+        {
+            // Don't leave half a PNG behind (disk full, drive unplugged). The file is ours: CreateNew made it.
+            await file.DisposeAsync();
+            try
+            {
+                File.Delete(path);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+            }
+            throw;
+        }
+        await file.DisposeAsync();
         return path;
     }
 

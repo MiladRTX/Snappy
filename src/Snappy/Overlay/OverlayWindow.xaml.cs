@@ -54,6 +54,7 @@ internal partial class OverlayWindow : Window
         DpiChanged += (_, _) => ShowHighlight(_highlight, animate: false);
         ContentRendered += (_, _) => PlayIntro();
         Closed += (_, _) => _session.Cancel(); // Alt+F4 on any overlay cancels the capture
+        Deactivated += (_, _) => _session.OverlayDeactivated();
 
         MouseLeftButtonDown += (_, e) =>
         {
@@ -264,9 +265,21 @@ internal partial class OverlayWindow : Window
             case Key.W: _session.SetMode(CaptureMode.Window); break;
             case Key.F or Key.S: _session.SetMode(CaptureMode.Screen); break;
             case Key.Enter: _session.Confirm(); break;
+            case Key.C: _session.CopyColor(); break;
+            // Arrow keys move the cursor one pixel (Shift: ten) for pixel-exact edges.
+            case Key.Left: Nudge(-1, 0); break;
+            case Key.Right: Nudge(1, 0); break;
+            case Key.Up: Nudge(0, -1); break;
+            case Key.Down: Nudge(0, 1); break;
             default: return;
         }
         e.Handled = true;
+    }
+
+    static void Nudge(int dx, int dy)
+    {
+        int step = Keyboard.Modifiers.HasFlag(ModifierKeys.Shift) ? 10 : 1;
+        NativeCursor.MoveBy(dx * step, dy * step);
     }
 
     void OnModeClick(object sender, RoutedEventArgs e) => _session.SetMode((CaptureMode)((FrameworkElement)sender).Tag);

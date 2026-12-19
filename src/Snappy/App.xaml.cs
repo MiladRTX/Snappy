@@ -1,4 +1,4 @@
-﻿using System.IO;
+using System.IO;
 using System.Windows;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
@@ -40,6 +40,7 @@ public partial class App : Application
     AppSettings _settings = new();
     string? _lastSavedJson;
     bool _capturing;
+    CaptureSession? _session;
 
     public App()
     {
@@ -138,12 +139,18 @@ public partial class App : Application
 
     async Task CaptureAsync(CaptureMode mode, int delayMs = 0)
     {
-        if (_capturing) return;
+        if (_capturing)
+        {
+            _session?.SetMode(mode); // a shortcut for another mode switches the open overlay to it
+            return;
+        }
         _capturing = true;
         try
         {
             await ClearScreenAsync(delayMs);
-            var image = await CaptureSession.RunAsync(mode);
+            _session = CaptureSession.Start(mode);
+            var image = await _session.Result;
+            _session = null;
             if (image is not null) await DeliverAsync(image);
         }
         catch (Exception ex)
@@ -152,6 +159,7 @@ public partial class App : Application
         }
         finally
         {
+            _session = null;
             _capturing = false;
         }
     }
@@ -332,7 +340,7 @@ public partial class App : Application
         {
             if (File.ReadAllText(AppSettings.DefaultPath) == _lastSavedJson) return;
         }
-        catch (IOException)
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             return; // still being written; the watcher fires again when it's done
         }

@@ -42,4 +42,17 @@ public class FileNamesTests
         Assert.Equal(@"C:\shots\a (3).png", FileNames.UniquePath(@"C:\shots", "a", ".png", taken.Contains));
         Assert.Equal(@"C:\shots\b.png", FileNames.UniquePath(@"C:\shots", "b", ".png", taken.Contains));
     }
+
+    [Theory]
+    [InlineData("NUL", "_NUL")]             // "NUL.png" is the null device: the capture would vanish
+    [InlineData("con", "_con")]
+    [InlineData("COM1", "_COM1")]
+    [InlineData("lpt9.backup", "_lpt9.backup")]
+    [InlineData("Console", "Console")]
+    [InlineData("COM0", "COM0")]
+    [InlineData("NULL", "NULL")]
+    public void Device_names_are_made_into_ordinary_file_names(string pattern, string expected)
+    {
+        Assert.Equal(expected, FileNames.Format(pattern, Time));
+    }
 }
