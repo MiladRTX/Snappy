@@ -49,6 +49,26 @@ The screen freezes and dims; the toolbar at the top switches modes.
 Each capture is copied to the clipboard (PNG and bitmap) and saved as a lossless PNG in
 `Pictures\Snappy`. A notification shows the size and lets you open the file or its folder.
 
+## Editing
+
+Click a capture's notification (or its **Edit** button) to open it in Snappy's editor. You can
+also open any picture with `Snappy.exe picture.png`.
+
+| Tool | Key | |
+| --- | --- | --- |
+| Pen, highlighter | `P`, `H` | Freehand drawing |
+| Line, arrow, rectangle, ellipse | `L`, `A`, `R`, `E` | Hold `Shift` for 45° lines, squares and circles |
+| Text | `T` | Click, type, `Enter` to finish (`Shift+Enter` for a new line) |
+| Blur | `B` | Drag over an area to pixelate it; the original can't be recovered from the result |
+| Crop | `C` | Drag the part to keep |
+| Color picker | `I` | Click the picture to take a color from it |
+
+Pick a color from the presets, the palette (click the current color) or by typing `#RRGGBB`. The
+status bar shows the position and color under the pointer. `Ctrl+Z` / `Ctrl+Y` undo and redo
+every step, `Ctrl+C` copies the result, `Ctrl+S` saves over the capture and `Ctrl+Shift+S` saves
+a copy. `Ctrl+scroll` zooms; `Ctrl+0` fits the window and `Ctrl+1` is 100%. Edited pictures keep
+the capture's native resolution.
+
 ## Settings
 
 Open **Settings** from the tray menu (or launch Snappy again). Changes are saved and applied as

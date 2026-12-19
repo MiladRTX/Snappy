@@ -64,6 +64,20 @@ public partial class App : Application
     {
         base.OnStartup(e);
 
+        DispatcherUnhandledException += (_, args) =>
+        {
+            ReportError("Something went wrong", args.Exception);
+            args.Handled = true;
+        };
+
+        // "Snappy.exe picture.png" (or Open with > Snappy) edits that picture. It runs beside a
+        // Snappy that is already in the tray, as a window of its own, and ends when it closes.
+        if (e.Args.FirstOrDefault(arg => !arg.StartsWith("--") && File.Exists(arg)) is { } file)
+        {
+            EditFile(Path.GetFullPath(file));
+            return;
+        }
+
         bool HasArgument(string name) => e.Args.Any(arg => arg.Equals(name, StringComparison.OrdinalIgnoreCase));
         bool atSignIn = HasArgument(StartWithWindows.StartupArgument);
 
@@ -85,12 +99,6 @@ public partial class App : Application
             Shutdown();
             return;
         }
-
-        DispatcherUnhandledException += (_, args) =>
-        {
-            ReportError("Something went wrong", args.Exception);
-            args.Handled = true;
-        };
 
         _settings = AppSettings.Load(AppSettings.DefaultPath, out var loadError);
         Theme.Initialize(Resources, _settings.Theme);
@@ -126,6 +134,33 @@ public partial class App : Application
             ToastWindow.ShowMessage("Snappy is running", region is null
                 ? "Click the tray icon to capture. Right-click it for settings."
                 : $"Press {region} to capture. Right-click the tray icon for settings.");
+        }
+    }
+
+    void EditFile(string path)
+    {
+        _settings = AppSettings.Load(AppSettings.DefaultPath, out _);
+        Theme.Initialize(Resources, _settings.Theme);
+        try
+        {
+            var decoded = new BitmapImage();
+            decoded.BeginInit();
+            decoded.CacheOption = BitmapCacheOption.OnLoad; // read it all now, so the file isn't kept open
+            decoded.UriSource = new Uri(path);
+            decoded.EndInit();
+            var image = new FormatConvertedBitmap(decoded, System.Windows.Media.PixelFormats.Pbgra32, null, 0);
+            image.Freeze();
+
+            var editor = new Editor.EditorWindow(image, path);
+            editor.Closed += (_, _) => Shutdown();
+            editor.Show();
+            editor.Activate();
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or NotSupportedException or ArgumentException or System.Runtime.InteropServices.COMException)
+        {
+            Log.Error("Open image", ex);
+            MessageBox.Show($"Snappy couldn't open {Path.GetFileName(path)}.\n\n{ex.Message}", "Snappy", MessageBoxButton.OK, MessageBoxImage.Warning);
+            Shutdown();
         }
     }
 

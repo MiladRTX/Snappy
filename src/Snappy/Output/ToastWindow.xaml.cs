@@ -26,6 +26,7 @@ internal partial class ToastWindow : Window
     static ToastWindow? s_current;
     readonly DispatcherTimer _dismissTimer;
     string? _filePath;
+    System.Windows.Media.Imaging.BitmapSource? _image;
     bool _dismissing;
 
     ToastWindow(TimeSpan lifetime)
@@ -63,6 +64,7 @@ internal partial class ToastWindow : Window
     {
         var toast = new ToastWindow(TimeSpan.FromSeconds(result.Error is null ? 5 : 8));
         toast._filePath = result.FilePath;
+        toast._image = result.Image;
         toast.Thumb.ImageSource = result.Image;
         toast.ThumbFrame.Visibility = Visibility.Visible;
         toast.TitleText.Text = result.Error is null ? "Screenshot captured" : "Screenshot captured, with a problem";
@@ -82,11 +84,10 @@ internal partial class ToastWindow : Window
             toast.ShowDetail(Path.GetFileName(result.FilePath));
         }
 
-        if (result.FilePath is not null)
-        {
-            toast.Actions.Visibility = Visibility.Visible;
-            toast.Root.Cursor = Cursors.Hand;
-        }
+        // Clicking the notification opens the capture in Snappy's editor.
+        toast.Actions.Visibility = Visibility.Visible;
+        toast.ShowInFolderButton.Visibility = result.FilePath is null ? Visibility.Collapsed : Visibility.Visible;
+        toast.Root.Cursor = Cursors.Hand;
         toast.Present();
     }
 
@@ -152,7 +153,7 @@ internal partial class ToastWindow : Window
 
     void OnBodyClick(object sender, MouseButtonEventArgs e)
     {
-        if (_filePath is null || IsInsideButton(e.OriginalSource as DependencyObject)) return;
+        if (_image is null || IsInsideButton(e.OriginalSource as DependencyObject)) return;
         OpenFile();
     }
 
@@ -168,7 +169,7 @@ internal partial class ToastWindow : Window
 
     void OpenFile()
     {
-        if (_filePath is not null) Shell.Open(_filePath);
+        if (_image is not null) Editor.EditorWindow.Open(_image, _filePath);
         Dismiss();
     }
 

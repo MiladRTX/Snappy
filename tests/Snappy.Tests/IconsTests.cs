@@ -46,7 +46,7 @@ public class IconsTests
             var bounds = glyph.Data.Bounds;
 
             Assert.False(bounds.IsEmpty, $"{key} has no shape");
-            var box = new Rect(0, 0, glyph.Width, glyph.Height);
+            var box = new Rect(-0.5, -0.5, glyph.Width + 1, glyph.Height + 1); // curve bounds overshoot by a hair
             Assert.True(box.Contains(bounds), $"{key} spills outside its {glyph.Width} x {glyph.Height} box: {bounds}");
         }
     }

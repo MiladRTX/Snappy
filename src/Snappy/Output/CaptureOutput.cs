@@ -87,7 +87,7 @@ public static class CaptureOutput
         return path;
     }
 
-    static async Task CopyToClipboardAsync(BitmapSource image, byte[] png)
+    internal static async Task CopyToClipboardAsync(BitmapSource image, byte[] png)
     {
         var data = new DataObject();
         // PNG for apps that understand it (browsers, chat apps, Office)...

@@ -81,8 +81,8 @@
                                Foreground="{DynamicResource Snappy.MutedForeground}"
                                Visibility="Collapsed" />
                     <StackPanel x:Name="Actions" Margin="0,10,0,0" Orientation="Horizontal" Visibility="Collapsed">
-                        <Button Margin="0,0,6,0" Style="{StaticResource Snappy.PrimaryButton}" Click="OnOpenClick">Open</Button>
-                        <Button Style="{StaticResource Snappy.OutlineButton}" Click="OnShowInFolderClick">Show in folder</Button>
+                        <Button Margin="0,0,6,0" Style="{StaticResource Snappy.PrimaryButton}" Click="OnOpenClick">Edit</Button>
+                        <Button x:Name="ShowInFolderButton" Style="{StaticResource Snappy.OutlineButton}" Click="OnShowInFolderClick">Show in folder</Button>
                     </StackPanel>
                 </StackPanel>
 
